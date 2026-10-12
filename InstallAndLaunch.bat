@@ -153,7 +153,7 @@ if "%DEBUG_MODE%"=="true" (
 
     :: echo "Validating EMBY_ROOT_DIR\system\%EMBY_SERVER% exists"
     if not exist "%EMBY_ROOT_DIR%\system\%EMBY_SERVER%" (
-        echo "[ERROR] The Emby Server executable could not be found."
+        echo "[ERROR] The Emby Server executable '%EMBY_ROOT_DIR%\system\%EMBY_SERVER%' could not be found."
         call :usage
         exit /b 7
     )
@@ -205,7 +205,7 @@ if /I not "%DEBUG_MODE%"=="false" (
 
     echo Launching %EMBY_ROOT_DIR%\system\%EMBY_SERVER%
     set "PROCESS_ID="
-    
+    set "COMPLUS_ForceENC=1"
     for /f %%A in ('%PWSH% -WorkingDirectory "%EMBY_ROOT_DIR%\system" -Command "(Start-Process "%EMBY_ROOT_DIR%\system\%EMBY_SERVER%" -PassThru).Id"') do set "PROCESS_ID=%%A"
 
     echo EmbyServer ProcessID = !PROCESS_ID!
