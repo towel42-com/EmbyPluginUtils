@@ -181,22 +181,40 @@ if %errorlevel% equ 0 (
 )
 
 :copy_plugin
-:: copy the dll (and pdb if present)
+:: extract names and paths from TARGET_PATH
 for %%A in ("%TARGET_PATH%") do (
     set "FULLNAME=%%~nxA"
     set "PDB_PATH=%%~dpnA.pdb"
     set "PDB_NAME=%%~nA.pdb"
+    for /f "tokens=1 delims=." %%P in ("%%~nA") do set "PREFIX=%%P"
 )
 
-set CLEAN_EMBY_ROOT=%EMBY_ROOT_DIR:"=%
-set CLEAN_EMBY_ROOT=%CLEAN_EMBY_ROOT:\\=\%
+set "PLUGIN_DIR=%EMBY_ROOT_DIR%\programdata\plugins"
+set "CLEAN_EMBY_ROOT=%EMBY_ROOT_DIR:"=%"
+set "CLEAN_EMBY_ROOT=%CLEAN_EMBY_ROOT:\\=\%"
+
+:: Remove all previous versioned DLL and PDB files (e.g., base.*.dll and base.*.pdb)
+if exist "%PLUGIN_DIR%\%PREFIX%.*.dll" (
+    echo Removing previous '%PREFIX%.*.dll' from '%CLEAN_EMBY_ROOT%\programdata\plugins'
+    del /f /q "%PLUGIN_DIR%\%PREFIX%.*.dll"
+)
+
+if exist "%PLUGIN_DIR%\%PREFIX%.*.pdb" (
+    echo Removing previous '%PREFIX%.*.pdb' from '%CLEAN_EMBY_ROOT%\programdata\plugins'
+    del /f /q "%PLUGIN_DIR%\%PREFIX%.*.pdb"
+)
+
+:: Optional: if your plugin lives in a subfolder (such as %PLUGIN_DIR%\base\ or %PLUGIN_DIR%\%PREFIX%\),
+:: clean matching DLL/PDB files there as well (uncomment if needed)
+:: if exist "%PLUGIN_DIR%\%PREFIX%\*.dll" del /f /q "%PLUGIN_DIR%\%PREFIX%\*.dll"
+:: if exist "%PLUGIN_DIR%\%PREFIX%\*.pdb" del /f /q "%PLUGIN_DIR%\%PREFIX%\*.pdb"
 
 echo Copying '%FULLNAME%' to '%CLEAN_EMBY_ROOT%\programdata\plugins'
-copy /y "%TARGET_PATH%" "%EMBY_ROOT_DIR%\programdata\plugins"
+copy /y "%TARGET_PATH%" "%PLUGIN_DIR%"
 
 if exist "!PDB_PATH!" (
     echo Copying '!PDB_NAME!' to '%CLEAN_EMBY_ROOT%\programdata\plugins'
-    copy /y "!PDB_PATH!" "%EMBY_ROOT_DIR%\programdata\plugins"
+    copy /y "!PDB_PATH!" "%PLUGIN_DIR%"
 )
 
 :launch_emby
