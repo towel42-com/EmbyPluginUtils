@@ -161,7 +161,7 @@ if "%DEBUG_MODE%"=="true" (
 
 if "%BUILD_MODE%"=="true" if not exist "%EMBY_ROOT_DIR%\programdata\plugins\." (
     echo "[WARNING] The Emby Server plugin directory does not exist, creating."
-    mkdir -p "%EMBY_ROOT_DIR%\programdata\plugins\."
+    mkdir "%EMBY_ROOT_DIR%\programdata\plugins"
     if not exist "%EMBY_ROOT_DIR%\programdata\plugins\." (
         echo "[ERROR] Could not create directory '%EMBY_ROOT_DIR%\programdata\plugins\.'"
         call :usage
@@ -181,9 +181,11 @@ if %errorlevel% equ 0 (
 )
 
 :copy_plugin
-:: copy the dll
+:: copy the dll (and pdb if present)
 for %%A in ("%TARGET_PATH%") do (
     set "FULLNAME=%%~nxA"
+    set "PDB_PATH=%%~dpnA.pdb"
+    set "PDB_NAME=%%~nA.pdb"
 )
 
 set CLEAN_EMBY_ROOT=%EMBY_ROOT_DIR:"=%
@@ -191,6 +193,11 @@ set CLEAN_EMBY_ROOT=%CLEAN_EMBY_ROOT:\\=\%
 
 echo Copying '%FULLNAME%' to '%CLEAN_EMBY_ROOT%\programdata\plugins'
 copy /y "%TARGET_PATH%" "%EMBY_ROOT_DIR%\programdata\plugins"
+
+if exist "!PDB_PATH!" (
+    echo Copying '!PDB_NAME!' to '%CLEAN_EMBY_ROOT%\programdata\plugins'
+    copy /y "!PDB_PATH!" "%EMBY_ROOT_DIR%\programdata\plugins"
+)
 
 :launch_emby
 :: launch emby Server
@@ -206,10 +213,9 @@ if /I not "%DEBUG_MODE%"=="false" (
     echo Launching %EMBY_ROOT_DIR%\system\%EMBY_SERVER%
     set "PROCESS_ID="
     set "COMPLUS_ForceENC=1"
-    for /f %%A in ('%PWSH% -WorkingDirectory "%EMBY_ROOT_DIR%\system" -Command "(Start-Process "%EMBY_ROOT_DIR%\system\%EMBY_SERVER%" -PassThru).Id"') do set "PROCESS_ID=%%A"
-
-    echo EmbyServer ProcessID = !PROCESS_ID!
-    call timeout /t 5
+    cd  "%EMBY_ROOT_DIR%\system"
+    start /B "" "%EMBY_ROOT_DIR%\system\%EMBY_SERVER%" -nointerface
+    start /B "" "C:\Program Files\Google\Chrome\Application\chrome.exe" --profile-directory="EmbyDevWorkspace" "http://localhost:8096"
 )
 
 endlocal
